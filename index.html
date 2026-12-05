@@ -346,6 +346,13 @@
       font-size: 13px;
     }
 
+    .bio-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 62ch;
+    }
+
     /* Neofetch layout */
     .neofetch {
       display: flex;
@@ -482,37 +489,43 @@
         url: 'https://neipo.dev',
         display: 'neipo.dev',
         copyValue: 'https://neipo.dev',
-        desc: 'Game dev & writing'
+        desc: 'game dev & writing'
       },
       github: {
         label: 'github',
         url: 'https://github.com/neipo13',
         display: 'github.com/neipo13',
         copyValue: 'https://github.com/neipo13',
-        desc: 'Code & side projects'
+        desc: 'code & side projects'
       },
       linkedin: {
         label: 'linkedin',
         url: 'https://linkedin.com/in/anapierkowski',
         display: 'linkedin.com/in/anapierkowski',
         copyValue: 'https://linkedin.com/in/anapierkowski',
-        desc: 'Work & experience'
+        desc: 'work & experience'
       },
       x: {
         label: 'x',
         url: 'https://x.com/neipodev',
         display: '@neipodev',
         copyValue: 'https://x.com/neipodev',
-        desc: 'Updates & game dev'
+        desc: 'updates & game dev'
       },
       email: {
         label: 'email',
         url: 'mailto:andrew.napierkowski@gmail.com',
         display: 'andrew.napierkowski@gmail.com',
         copyValue: 'andrew.napierkowski@gmail.com',
-        desc: 'Say hello'
+        desc: 'say hello'
       }
     };
+
+    const BIO = [
+      'hi, im andy. im a husband, father to my 2 daughters, and general maker of stuff. ive been working as a software engineer for over a decade, most of it at sportsdataio.',
+      'i got into programming a long time ago because i wanted to make video games. i still chase that dream in my spare time as `neipo` or `neipodev`. currently working on an incremental for steam called `squaring the circle`.',
+      'if you want to read anything im writing all of it will be at https://neipo.dev.'
+    ];
 
     const ENV_VARS = {
       USER: 'andrew',
@@ -528,7 +541,7 @@
 
     const COMMAND_NAMES = [
       'help', 'whoami', 'ls', 'links', 'bio', 'cat', 'open', 'xdg-open',
-      'copy', 'neofetch', 'env', 'echo', 'sudo', 'clear', 'reset', 'pwd', 'date', 'exit'
+      'copy', 'neofetch', 'env', 'echo', 'cd', 'sudo', 'clear', 'reset', 'pwd', 'date', 'exit'
     ];
 
     const screenEl = document.getElementById('screen');
@@ -637,7 +650,7 @@
           runCommand('cat bio.txt');
           inputEl.focus();
         });
-        grid.append(bioBtn, createEl('span', 'detail-meta', 'Short bio'));
+        grid.append(bioBtn, createEl('span', 'detail-meta', 'short bio'));
 
         Object.values(LINKS).forEach((item) => {
           const a = createEl('a', '', item.label);
@@ -687,18 +700,38 @@
       return row;
     }
 
+    function renderRichText(text) {
+      const frag = document.createDocumentFragment();
+      const urlRe = /(https?:\/\/[^\s]+?)(?=[.,!?;:]?(?:\s|$))/g;
+      let lastIdx = 0;
+      let match;
+
+      while ((match = urlRe.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          frag.append(text.slice(lastIdx, match.index));
+        }
+        const a = createEl('a', 'inline-link', match[1]);
+        a.href = match[1];
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        frag.append(a);
+        lastIdx = urlRe.lastIndex;
+      }
+
+      if (lastIdx < text.length) {
+        frag.append(text.slice(lastIdx));
+      }
+      return frag;
+    }
+
     function renderBio() {
-      const p = createEl(
-        'div',
-        '',
-        'VP Data Engineering @ SportsDataIO by day, game developer by night (building in my custom engine, downhill). All my game dev writing and projects live over at '
-      );
-      const a = createEl('a', 'inline-link', 'neipo.dev');
-      a.href = LINKS.blog.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      p.append(a, '.');
-      return p;
+      const wrap = createEl('div', 'bio-block');
+      BIO.forEach((paragraph) => {
+        const div = createEl('div');
+        div.append(renderRichText(paragraph));
+        wrap.append(div);
+      });
+      return wrap;
     }
 
     function renderNeofetch() {
@@ -757,14 +790,14 @@
     function renderHelp() {
       const table = createEl('div', 'help-table');
       const rows = [
-        ['whoami', 'Name & role'],
-        ['ls', 'List files & links (-l for details, -a for hidden)'],
-        ['neofetch', 'Profile & system card'],
-        ['cat <item>', 'Read bio.txt or print a link URL'],
-        ['open <link>', `Open a link (${Object.keys(LINKS).join(', ')})`],
-        ['copy <link>', 'Copy any link URL or email to clipboard'],
-        ['env / echo', 'Show env vars or echo text (supports $VAR)'],
-        ['clear / reset', 'Clear or replay startup']
+        ['whoami', 'name & role'],
+        ['ls', 'list files & links (-l for details, -a for hidden)'],
+        ['neofetch', 'profile & system card'],
+        ['cat <item>', 'read bio.txt or print a link URL'],
+        ['open <link>', `open a link (${Object.keys(LINKS).join(', ')})`],
+        ['copy <link>', 'copy any link URL or email to clipboard'],
+        ['env / echo', 'show env vars or echo text (supports $VAR)'],
+        ['clear / reset', 'clear or replay startup']
       ];
       rows.forEach(([cmd, desc]) => {
         table.append(
@@ -1040,6 +1073,23 @@
       if (cmd === 'sudo') {
         appendEntry(trimmed, null);
         setSudoMode(true);
+        return;
+      }
+
+      if (cmd === 'cd') {
+        if (!arg0 || arg0 === '~' || arg0 === '.' || arg0 === '/home/andrew') {
+          appendEntry(trimmed, null);
+          return;
+        }
+        if (arg0 === 'bio.txt' || arg0 === '.secret' || LINKS[arg0]) {
+          appendEntry(trimmed, createEl('span', 'error', `cd: not a directory: ${args[0]}`));
+          return;
+        }
+        if (arg0.startsWith('..') || arg0.startsWith('/')) {
+          appendEntry(trimmed, createEl('span', 'error', `cd: permission denied: ${args[0]}`));
+          return;
+        }
+        appendEntry(trimmed, createEl('span', 'error', `cd: no such file or directory: ${args[0]}`));
         return;
       }
 
