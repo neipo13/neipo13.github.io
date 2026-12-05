@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Andrew Napierkowski</title>
+  <meta name="description" content="Andrew Napierkowski — Software Engineer & Game Developer." />
+  <meta property="og:title" content="Andrew Napierkowski" />
+  <meta property="og:description" content="Software Engineer 🤝 Game Developer" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://andrewnapierkowski.com" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e14'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='16' font-weight='bold' fill='%233fb950'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --bg: #0b0e14;
+      --window: #121721;
+      --chrome: #181e2b;
+      --border: #263042;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --prompt: #3fb950;
+      --link: #58a6ff;
+      --accent: #d2a8ff;
+      --error: #f85149;
+      --selection-bg: #264f78;
+      --selection-text: #ffffff;
+      --scroll-thumb: #3b475e;
+      --scroll-track: #121721;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--selection-bg);
+      color: var(--selection-text);
+    }
+
+    html {
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+      scrollbar-width: auto;
+      accent-color: var(--accent);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.6;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 32px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .terminal {
+      width: 100%;
+      max-width: 720px;
+      background: var(--window);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .titlebar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--chrome);
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--border);
+    }
+
+    .title {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .cmd-chip:focus-visible,
+    .file-btn:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    .screen {
+      padding: clamp(16px, 3vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 380px;
+      max-height: 78dvh;
+      overflow-y: auto;
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+      scrollbar-width: auto;
+    }
+
+    .output {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cmd-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .prompt {
+      color: var(--prompt);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .prompt-dir {
+      color: var(--link);
+      font-weight: 500;
+    }
+
+    .prompt-sep {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .prompt-sudo {
+      color: var(--text);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .cmd-text {
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 0.55em;
+      height: 1.05em;
+      vertical-align: -0.15em;
+      margin-left: 2px;
+      background: var(--prompt);
+    }
+
+    .result {
+      padding-left: 14px;
+      color: var(--text);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .error {
+      color: var(--error);
+    }
+
+    .stealth-link {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .stealth-link:hover {
+      text-decoration: underline;
+    }
+
+    .inline-link {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    .inline-link:hover {
+      text-decoration: underline;
+    }
+
+    .ls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      align-items: baseline;
+    }
+
+    .ls-row a,
+    .detail-grid a {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 500;
+      width: fit-content;
+    }
+
+    .ls-row a:hover,
+    .detail-grid a:hover {
+      text-decoration: underline;
+    }
+
+    .file-btn {
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 500;
+      color: var(--text);
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+      width: fit-content;
+    }
+
+    .file-btn:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .file-btn.dotfile {
+      color: var(--muted);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 18px;
+      align-items: baseline;
+    }
+
+    .detail-meta {
+      color: var(--muted);
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .cmd-chip {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--chrome);
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cmd-chip:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .prompt-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .prompt-form[hidden] {
+      display: none;
+    }
+
+    .prompt-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.5;
+      padding: 0;
+      caret-color: var(--prompt);
+    }
+
+    @media (min-width: 640px) {
+      .prompt-input {
+        font-size: 14px;
+      }
+    }
+
+    .prompt-input:focus {
+      outline: none;
+    }
+
+    .prompt-input::placeholder {
+      color: var(--muted);
+      opacity: 0.65;
+    }
+
+    .help-table {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 16px;
+    }
+
+    .env-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13px;
+    }
+
+    /* Neofetch layout */
+    .neofetch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      align-items: flex-start;
+    }
+
+    .neo-art {
+      margin: 0;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--link);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .neo-art .art-screen {
+      color: var(--prompt);
+    }
+
+    .neo-art .art-stand {
+      color: var(--muted);
+    }
+
+    .neo-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .neo-header {
+      font-weight: 600;
+      color: var(--prompt);
+    }
+
+    .neo-header .neo-host {
+      color: var(--link);
+    }
+
+    .neo-divider {
+      color: var(--border);
+      margin-bottom: 4px;
+    }
+
+    .neo-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .neo-key {
+      color: var(--accent);
+      font-weight: 600;
+      min-width: 92px;
+    }
+
+    .neo-swatches {
+      display: flex;
+      gap: 4px;
+      margin-top: 10px;
+    }
+
+    .neo-swatch {
+      width: 22px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 560px) {
+      .detail-grid {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+      .detail-meta {
+        margin-bottom: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="terminal" aria-label="Andrew Napierkowski terminal profile">
+    <header class="titlebar">
+      <div class="dots" aria-hidden="true">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+      <div class="title">andrewnapierkowski.com</div>
+      <div aria-hidden="true"></div>
+    </header>
+
+    <div id="screen" class="screen">
+      <div id="output" class="output" aria-live="polite"></div>
+
+      <form id="prompt-form" class="prompt-form" autocomplete="off" hidden>
+        <label id="cmd-label" for="cmd-input" class="sr-only">Terminal command</label>
+        <span id="prompt-prefix" class="prompt" aria-hidden="true">andrew <span class="prompt-dir">~</span> <span class="prompt-sep">❯</span></span>
+        <input
+          id="cmd-input"
+          class="prompt-input"
+          type="text"
+          spellcheck="false"
+          autocapitalize="off"
+          autocorrect="off"
+          placeholder="type 'help'..."
+        />
+        <button type="submit" class="sr-only">Run command</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const PAGE_START = Date.now();
+
+    const LINKS = {
+      blog: {
+        label: 'blog',
+        url: 'https://neipo.dev',
+        display: 'neipo.dev',
+        copyValue: 'https://neipo.dev',
+        desc: 'Game dev & writing'
+      },
+      github: {
+        label: 'github',
+        url: 'https://github.com/neipo13',
+        display: 'github.com/neipo13',
+        copyValue: 'https://github.com/neipo13',
+        desc: 'Code & side projects'
+      },
+      linkedin: {
+        label: 'linkedin',
+        url: 'https://linkedin.com/in/anapierkowski',
+        display: 'linkedin.com/in/anapierkowski',
+        copyValue: 'https://linkedin.com/in/anapierkowski',
+        desc: 'Work & experience'
+      },
+      x: {
+        label: 'x',
+        url: 'https://x.com/neipodev',
+        display: '@neipodev',
+        copyValue: 'https://x.com/neipodev',
+        desc: 'Updates & game dev'
+      },
+      email: {
+        label: 'email',
+        url: 'mailto:andrew.napierkowski@gmail.com',
+        display: 'andrew.napierkowski@gmail.com',
+        copyValue: 'andrew.napierkowski@gmail.com',
+        desc: 'Say hello'
+      }
+    };
+
+    const ENV_VARS = {
+      USER: 'andrew',
+      HOME: '/home/andrew',
+      WORK: 'VP Data Engineering @ SportsDataIO',
+      ENGINE: 'downhill',
+      BLOG: 'https://neipo.dev',
+      GITHUB: 'https://github.com/neipo13',
+      LINKEDIN: 'https://linkedin.com/in/anapierkowski',
+      X: 'https://x.com/neipodev',
+      EMAIL: 'andrew.napierkowski@gmail.com'
+    };
+
+    const COMMAND_NAMES = [
+      'help', 'whoami', 'ls', 'links', 'bio', 'cat', 'open', 'xdg-open',
+      'copy', 'neofetch', 'env', 'echo', 'sudo', 'clear', 'reset', 'pwd', 'date', 'exit'
+    ];
+
+    const screenEl = document.getElementById('screen');
+    const outputEl = document.getElementById('output');
+    const formEl = document.getElementById('prompt-form');
+    const promptPrefixEl = document.getElementById('prompt-prefix');
+    const cmdLabelEl = document.getElementById('cmd-label');
+    const inputEl = document.getElementById('cmd-input');
+
+    const history = [];
+    let historyIdx = -1;
+    let bootToken = 0;
+    let awaitingSudoPassword = false;
+
+    function createEl(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function createPromptEl() {
+      const prompt = createEl('span', 'prompt');
+      prompt.append('andrew ', createEl('span', 'prompt-dir', '~'), ' ', createEl('span', 'prompt-sep', '❯'));
+      return prompt;
+    }
+
+    function setSudoMode(active) {
+      awaitingSudoPassword = active;
+      if (active) {
+        promptPrefixEl.className = 'prompt-sudo';
+        promptPrefixEl.textContent = '[sudo] password for andrew:';
+        cmdLabelEl.textContent = 'Password for andrew';
+        inputEl.type = 'password';
+        inputEl.placeholder = '';
+      } else {
+        promptPrefixEl.className = 'prompt';
+        promptPrefixEl.textContent = '';
+        promptPrefixEl.append('andrew ', createEl('span', 'prompt-dir', '~'), ' ', createEl('span', 'prompt-sep', '❯'));
+        cmdLabelEl.textContent = 'Terminal command';
+        inputEl.type = 'text';
+        inputEl.placeholder = "type 'help'...";
+      }
+      inputEl.value = '';
+      screenEl.scrollTop = screenEl.scrollHeight;
+    }
+
+    function appendEntry(cmd, resultNode, customPromptText) {
+      const entry = createEl('div', 'entry');
+
+      if (cmd !== null || customPromptText) {
+        const line = createEl('div', 'cmd-line');
+        if (customPromptText) {
+          line.append(createEl('span', 'prompt-sudo', customPromptText));
+        } else {
+          line.append(createPromptEl(), createEl('span', 'cmd-text', cmd));
+        }
+        entry.append(line);
+      }
+
+      if (resultNode) {
+        const res = createEl('div', 'result');
+        res.append(resultNode);
+        entry.append(res);
+      }
+
+      outputEl.append(entry);
+      screenEl.scrollTop = screenEl.scrollHeight;
+      return entry;
+    }
+
+    function formatUptime() {
+      const totalSec = Math.floor((Date.now() - PAGE_START) / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+      return `${mins}m ${secs}s`;
+    }
+
+    function renderWhoami() {
+      const frag = document.createDocumentFragment();
+      const name = createEl('div');
+      name.append(createEl('strong', '', 'Andrew Napierkowski'), ' — Software Engineer 🤝 Game Developer');
+      frag.append(name);
+      return frag;
+    }
+
+    function renderLs(longFormat = false, showHidden = false) {
+      if (longFormat) {
+        const grid = createEl('div', 'detail-grid');
+
+        if (showHidden) {
+          const secBtn = createEl('button', 'file-btn dotfile', '.secret');
+          secBtn.type = 'button';
+          secBtn.addEventListener('click', () => {
+            runCommand('cat .secret');
+            inputEl.focus();
+          });
+          grid.append(secBtn, createEl('span', 'detail-meta', 'hidden file'));
+        }
+
+        const bioBtn = createEl('button', 'file-btn', 'bio.txt');
+        bioBtn.type = 'button';
+        bioBtn.addEventListener('click', () => {
+          runCommand('cat bio.txt');
+          inputEl.focus();
+        });
+        grid.append(bioBtn, createEl('span', 'detail-meta', 'Short bio'));
+
+        Object.values(LINKS).forEach((item) => {
+          const a = createEl('a', '', item.label);
+          a.href = item.url;
+          if (!item.url.startsWith('mailto:')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
+          grid.append(a, createEl('span', 'detail-meta', `${item.display} — ${item.desc}`));
+        });
+        return grid;
+      }
+
+      const row = createEl('div', 'ls-row');
+
+      if (showHidden) {
+        const secBtn = createEl('button', 'file-btn dotfile', '.secret');
+        secBtn.type = 'button';
+        secBtn.title = 'Run cat .secret';
+        secBtn.addEventListener('click', () => {
+          runCommand('cat .secret');
+          inputEl.focus();
+        });
+        row.append(secBtn);
+      }
+
+      const bioBtn = createEl('button', 'file-btn', 'bio.txt');
+      bioBtn.type = 'button';
+      bioBtn.title = 'Run cat bio.txt';
+      bioBtn.addEventListener('click', () => {
+        runCommand('cat bio.txt');
+        inputEl.focus();
+      });
+      row.append(bioBtn);
+
+      Object.values(LINKS).forEach((item) => {
+        const a = createEl('a', '', item.label);
+        a.href = item.url;
+        a.title = `${item.display} — ${item.desc}`;
+        if (!item.url.startsWith('mailto:')) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+        row.append(a);
+      });
+
+      return row;
+    }
+
+    function renderBio() {
+      const p = createEl(
+        'div',
+        '',
+        'VP Data Engineering @ SportsDataIO by day, game developer by night (building in my custom engine, downhill). All my game dev writing and projects live over at '
+      );
+      const a = createEl('a', 'inline-link', 'neipo.dev');
+      a.href = LINKS.blog.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      p.append(a, '.');
+      return p;
+    }
+
+    function renderNeofetch() {
+      const wrap = createEl('div', 'neofetch');
+
+      const art = createEl('pre', 'neo-art');
+      art.setAttribute('aria-hidden', 'true');
+      art.innerHTML = [
+        ' .------------------.',
+        ' | <span class="art-screen">.--------------.</span> |',
+        ' | <span class="art-screen">|  &gt;_          |</span> |',
+        ' | <span class="art-screen">|  neipo.dev   |</span> |',
+        ' | <span class="art-screen">|  downhill    |</span> |',
+        ' | <span class="art-screen">|              |</span> |',
+        ' | <span class="art-screen">\'--------------\'</span> |',
+        ' \'------------------\'',
+        '<span class="art-stand">        _|__|_</span>',
+        '<span class="art-stand">     ___/____\\___</span>'
+      ].join('\n');
+
+      const info = createEl('div', 'neo-info');
+      const header = createEl('div', 'neo-header');
+      header.append('andrew', createEl('span', 'muted', '@'), createEl('span', 'neo-host', 'andrewnapierkowski.com'));
+      info.append(header, createEl('div', 'neo-divider', '-----------------------------'));
+
+      const rows = [
+        ['name', 'Andrew Napierkowski'],
+        ['work', 'VP Data Engineering @ SportsDataIO'],
+        ['nights', 'gamedev (neipo.dev)'],
+        ['stack', '.net, c#, c++'],
+        ['engine', 'downhill (custom)'],
+        ['location', 'philadelphia area'],
+        ['resolution', `${window.screen.width}x${window.screen.height}`],
+        ['uptime', formatUptime()]
+      ];
+
+      rows.forEach(([key, val]) => {
+        const row = createEl('div', 'neo-row');
+        row.append(createEl('span', 'neo-key', `${key}:`), createEl('span', '', val));
+        info.append(row);
+      });
+
+      const swatches = createEl('div', 'neo-swatches');
+      swatches.setAttribute('aria-hidden', 'true');
+      ['#263042', '#f85149', '#3fb950', '#d29922', '#58a6ff', '#d2a8ff', '#39c5cf', '#e6edf3'].forEach((hex) => {
+        const s = createEl('span', 'neo-swatch');
+        s.style.backgroundColor = hex;
+        swatches.append(s);
+      });
+      info.append(swatches);
+
+      wrap.append(art, info);
+      return wrap;
+    }
+
+    function renderHelp() {
+      const table = createEl('div', 'help-table');
+      const rows = [
+        ['whoami', 'Name & role'],
+        ['ls', 'List files & links (-l for details, -a for hidden)'],
+        ['neofetch', 'Profile & system card'],
+        ['cat <item>', 'Read bio.txt or print a link URL'],
+        ['open <link>', `Open a link (${Object.keys(LINKS).join(', ')})`],
+        ['copy <link>', 'Copy any link URL or email to clipboard'],
+        ['env / echo', 'Show env vars or echo text (supports $VAR)'],
+        ['clear / reset', 'Clear or replay startup']
+      ];
+      rows.forEach(([cmd, desc]) => {
+        table.append(
+          createEl('span', 'accent', cmd),
+          createEl('span', 'muted', desc)
+        );
+      });
+      return table;
+    }
+
+    function renderEnv() {
+      const list = createEl('div', 'env-list');
+      Object.entries(ENV_VARS).forEach(([k, v]) => {
+        const row = createEl('div');
+        row.append(createEl('span', 'accent', k), createEl('span', 'muted', '='), createEl('span', '', v));
+        list.append(row);
+      });
+      return list;
+    }
+
+    function renderHint() {
+      const wrap = createEl('div');
+      wrap.append(createEl('span', 'muted', "Click any item above, type 'help', or try:"));
+      const chips = createEl('div', 'chips');
+      ['help', 'neofetch', 'ls -l', 'cat bio.txt'].forEach((cmd) => {
+        const btn = createEl('button', 'cmd-chip', cmd);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          runCommand(cmd);
+          inputEl.focus();
+        });
+        chips.append(btn);
+      });
+      wrap.append(chips);
+      return wrap;
+    }
+
+    function renderInitialInstant() {
+      bootToken += 1;
+      outputEl.textContent = '';
+      appendEntry('whoami', renderWhoami());
+      appendEntry('ls', renderLs(false, false));
+      appendEntry(null, renderHint());
+      formEl.hidden = false;
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function typeCommand(cmd, resultFactory, token) {
+      const entry = createEl('div', 'entry');
+      const line = createEl('div', 'cmd-line');
+      const textSpan = createEl('span', 'cmd-text', '');
+      const cursor = createEl('span', 'cursor');
+      cursor.setAttribute('aria-hidden', 'true');
+      line.append(createPromptEl(), textSpan, cursor);
+      entry.append(line);
+      outputEl.append(entry);
+
+      for (let i = 0; i < cmd.length; i += 1) {
+        if (token !== bootToken) return false;
+        textSpan.textContent += cmd[i];
+        await wait(60 + Math.floor(Math.random() * 40));
+      }
+
+      if (token !== bootToken) return false;
+      await wait(200);
+      if (token !== bootToken) return false;
+
+      cursor.remove();
+      const res = createEl('div', 'result');
+      res.append(resultFactory());
+      entry.append(res);
+      screenEl.scrollTop = screenEl.scrollHeight;
+      return true;
+    }
+
+    async function bootSequence() {
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced) {
+        renderInitialInstant();
+        return;
+      }
+
+      const token = ++bootToken;
+      outputEl.textContent = '';
+      formEl.hidden = true;
+
+      await wait(180);
+      if (token !== bootToken) return;
+
+      if (!(await typeCommand('whoami', renderWhoami, token))) return;
+      await wait(340);
+      if (token !== bootToken) return;
+
+      if (!(await typeCommand('ls', () => renderLs(false, false), token))) return;
+      await wait(220);
+      if (token !== bootToken) return;
+
+      appendEntry(null, renderHint());
+      formEl.hidden = false;
+      if (window.matchMedia('(min-width: 640px)').matches) {
+        inputEl.focus();
+      }
+    }
+
+    function openTarget(trimmed, key) {
+      const target = LINKS[key];
+      if (!target) {
+        appendEntry(trimmed, createEl('span', 'error', `Usage: open <${Object.keys(LINKS).join('|')}>`));
+        return;
+      }
+      appendEntry(trimmed, createEl('span', 'muted', `Opening ${target.display}...`));
+      if (target.url.startsWith('mailto:')) {
+        window.location.href = target.url;
+      } else {
+        window.open(target.url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function expandEnvVars(str) {
+      return str.replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (match, name) => {
+        const key = name.toUpperCase();
+        return Object.prototype.hasOwnProperty.call(ENV_VARS, key) ? ENV_VARS[key] : '';
+      });
+    }
+
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        inputEl.focus();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    function runCommand(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        appendEntry('', null);
+        return;
+      }
+
+      history.unshift(trimmed);
+      historyIdx = -1;
+
+      const parts = trimmed.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const args = parts.slice(1);
+      const arg0 = (args[0] || '').toLowerCase();
+
+      // Support ./blog, ./github, etc.
+      if (cmd.startsWith('./')) {
+        const targetKey = cmd.slice(2);
+        if (LINKS[targetKey]) {
+          openTarget(trimmed, targetKey);
+          return;
+        }
+      }
+
+      if (cmd === 'clear') {
+        outputEl.textContent = '';
+        return;
+      }
+
+      if (cmd === 'reset') {
+        bootSequence();
+        return;
+      }
+
+      if (cmd === 'help' || cmd === '?') {
+        appendEntry(trimmed, renderHelp());
+        return;
+      }
+
+      if (cmd === 'whoami') {
+        appendEntry(trimmed, renderWhoami());
+        return;
+      }
+
+      if (cmd === 'neofetch') {
+        appendEntry(trimmed, renderNeofetch());
+        return;
+      }
+
+      if (cmd === 'ls') {
+        const flags = args.filter((a) => a.startsWith('-')).join('');
+        const long = flags.includes('l');
+        const all = flags.includes('a');
+        appendEntry(trimmed, renderLs(long, all));
+        return;
+      }
+
+      if (cmd === 'll' || cmd === 'links') {
+        appendEntry(trimmed, renderLs(true, false));
+        return;
+      }
+
+      if (cmd === 'bio' || (cmd === 'cat' && (!arg0 || arg0 === 'bio.txt' || arg0 === 'bio'))) {
+        appendEntry(trimmed, renderBio());
+        return;
+      }
+
+      if (cmd === 'cat') {
+        if (arg0 === '.secret') {
+          appendEntry(trimmed, createEl('span', 'accent', 'You found the dotfile. Go make something cool.'));
+          return;
+        }
+        const link = LINKS[arg0];
+        if (link) {
+          const a = createEl('a', 'inline-link', link.copyValue);
+          a.href = link.url;
+          if (!link.url.startsWith('mailto:')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
+          appendEntry(trimmed, a);
+          return;
+        }
+        appendEntry(trimmed, createEl('span', 'error', `cat: ${args[0]}: No such file (try 'cat bio.txt' or a link name)`));
+        return;
+      }
+
+      if (cmd === 'open' || cmd === 'xdg-open') {
+        openTarget(trimmed, arg0);
+        return;
+      }
+
+      if (cmd === 'copy') {
+        const target = LINKS[arg0];
+        if (!target) {
+          appendEntry(trimmed, createEl('span', 'error', `Usage: copy <${Object.keys(LINKS).join('|')}>`));
+          return;
+        }
+        const val = target.copyValue;
+        copyToClipboard(val).then((ok) => {
+          if (ok) {
+            appendEntry(trimmed, createEl('span', 'accent', `Copied ${val} to clipboard.`));
+          } else {
+            appendEntry(trimmed, createEl('span', 'muted', `${val} (clipboard unavailable in this frame)`));
+          }
+        });
+        return;
+      }
+
+      if (cmd === 'env' || cmd === 'printenv') {
+        appendEntry(trimmed, renderEnv());
+        return;
+      }
+
+      if (cmd === 'echo') {
+        const text = expandEnvVars(args.join(' '));
+        appendEntry(trimmed, createEl('span', '', text));
+        return;
+      }
+
+      if (cmd === 'sudo') {
+        appendEntry(trimmed, null);
+        setSudoMode(true);
+        return;
+      }
+
+      if (cmd === 'pwd') {
+        appendEntry(trimmed, createEl('span', 'muted', '/home/andrew'));
+        return;
+      }
+
+      if (cmd === 'date') {
+        appendEntry(trimmed, createEl('span', 'muted', new Date().toString()));
+        return;
+      }
+
+      if (cmd === 'exit') {
+        appendEntry(trimmed, createEl('span', 'muted', 'There is no escape. (Just close the tab.)'));
+        return;
+      }
+
+      appendEntry(
+        trimmed,
+        createEl('span', 'error', `command not found: ${parts[0]} (type 'help' for available commands)`)
+      );
+    }
+
+    // Native form submission handles Enter safely with IME composition.
+    formEl.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      if (awaitingSudoPassword) {
+        const msg = createEl('span', 'error');
+        const link = createEl('a', 'stealth-link', 'This incident will be reported.');
+        link.href = 'https://xkcd.com/838/';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        msg.append('andrew is not in the sudoers file. ', link);
+        appendEntry(null, msg, '[sudo] password for andrew:');
+        setSudoMode(false);
+        return;
+      }
+
+      const val = inputEl.value;
+      inputEl.value = '';
+      runCommand(val);
+    });
+
+    inputEl.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+
+      if (awaitingSudoPassword) {
+        if ((event.key === 'c' && event.ctrlKey) || event.key === 'Escape') {
+          event.preventDefault();
+          appendEntry(null, null, '[sudo] password for andrew: ^C');
+          setSudoMode(false);
+        }
+        return;
+      }
+
+      if (event.key === 'ArrowUp') {
+        if (!history.length) return;
+        event.preventDefault();
+        historyIdx = Math.min(historyIdx + 1, history.length - 1);
+        inputEl.value = history[historyIdx];
+      } else if (event.key === 'ArrowDown') {
+        if (historyIdx < 0) return;
+        event.preventDefault();
+        historyIdx -= 1;
+        inputEl.value = historyIdx >= 0 ? history[historyIdx] : '';
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        const val = inputEl.value;
+        const parts = val.split(/\s+/);
+        if (parts.length === 1) {
+          const match = COMMAND_NAMES.find((c) => c.startsWith(parts[0].toLowerCase()));
+          if (match) inputEl.value = match;
+        } else if (['open', 'xdg-open', 'copy'].includes(parts[0].toLowerCase())) {
+          const match = Object.keys(LINKS).find((k) => k.startsWith(parts[1].toLowerCase()));
+          if (match) inputEl.value = `${parts[0]} ${match}`;
+        } else if (parts[0].toLowerCase() === 'cat') {
+          const items = ['bio.txt', ...Object.keys(LINKS)];
+          const match = items.find((k) => k.startsWith(parts[1].toLowerCase()));
+          if (match) inputEl.value = `cat ${match}`;
+        } else if (parts[0].toLowerCase() === 'echo' && parts[1].startsWith('$')) {
+          const needle = parts[1].slice(1).toUpperCase();
+          const match = Object.keys(ENV_VARS).find((k) => k.startsWith(needle));
+          if (match) inputEl.value = `echo $${match}`;
+        }
+      } else if (event.key === 'l' && event.ctrlKey) {
+        event.preventDefault();
+        outputEl.textContent = '';
+      }
+    });
+
+    // Click anywhere on the terminal to skip boot animation or focus input (without breaking selection)
+    screenEl.addEventListener('click', (event) => {
+      if (formEl.hidden) {
+        renderInitialInstant();
+        inputEl.focus();
+        return;
+      }
+      if (event.target.closest('a, button, input')) return;
+      if (window.getSelection && window.getSelection().toString()) return;
+      inputEl.focus();
+    });
+
+    bootSequence();
+  </script>
+</body>
+</html>
