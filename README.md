@@ -1,3 +1,7 @@
 # andrewnapierkowski.com
 
-Static single-page interactive terminal profile hosted on GitHub Pages.
+You found this too?
+Nothing really great here
+
+Small terminal style static site as a "portfolio" type site.
+Mostly for fun.
