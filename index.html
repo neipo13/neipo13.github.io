@@ -413,6 +413,8 @@
   </main>
 
   <script>
+    const PAGE_START = Date.now();
+
     const LINKS = {
       blog: {
         label: 'blog',
@@ -474,7 +476,9 @@
 
     const COMMAND_NAMES = [
       'help', 'whoami', 'ls', 'links', 'bio', 'cat', 'open', 'xdg-open',
-      'copy', 'base64', 'env', 'echo', 'cd', 'sudo', 'clear', 'reset', 'pwd', 'date', 'exit'
+      'copy', 'base64', 'env', 'echo', 'cd', 'sudo', 'clear', 'reset',
+      'pwd', 'date', 'exit', 'history', 'id', 'hostname', 'uptime',
+      'which', 'uname', 'rm', 'touch', 'mkdir', 'mv', 'cp'
     ];
 
     const screenEl = document.getElementById('screen');
@@ -487,7 +491,9 @@
     const history = [];
     let historyIdx = -1;
     let bootToken = 0;
+    let isBooting = false;
     let awaitingSudoPassword = false;
+    let systemNuked = false;
 
     function createEl(tag, className, text) {
       const el = document.createElement(tag);
@@ -666,7 +672,8 @@
         ['cat <item>', 'read bio.txt or print a link URL'],
         ['open <link>', `open a link (${Object.keys(LINKS).join(', ')})`],
         ['copy <link>', 'copy any link URL or email to clipboard'],
-        ['clear / reset', 'clear or replay startup']
+        ['clear', 'clear the screen'],
+        ['reset', 'replay startup']
       ];
       rows.forEach(([cmd, desc]) => {
         table.append(
@@ -706,6 +713,8 @@
 
     function renderInitialInstant() {
       bootToken += 1;
+      isBooting = false;
+      systemNuked = false;
       outputEl.textContent = '';
       appendEntry('whoami', renderWhoami());
       appendEntry('ls', renderLs(false, false));
@@ -746,6 +755,7 @@
     }
 
     async function bootSequence() {
+      systemNuked = false;
       const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (prefersReduced) {
         renderInitialInstant();
@@ -753,6 +763,7 @@
       }
 
       const token = ++bootToken;
+      isBooting = true;
       outputEl.textContent = '';
       formEl.hidden = true;
 
@@ -767,6 +778,7 @@
       await wait(220);
       if (token !== bootToken) return;
 
+      isBooting = false;
       appendEntry(null, renderHint());
       formEl.hidden = false;
       if (window.matchMedia('(min-width: 640px)').matches) {
@@ -863,6 +875,45 @@
       }
     }
 
+    async function nukeSystem(trimmed) {
+      const token = ++bootToken;
+      formEl.hidden = true;
+      const box = createEl('div', 'env-list');
+      appendEntry(trimmed, box);
+
+      const targets = [
+        '/home/andrew/bio.txt',
+        '/home/andrew/blog',
+        '/home/andrew/github',
+        '/home/andrew/linkedin',
+        '/home/andrew/x',
+        '/home/andrew/email',
+        '/home/andrew/.secret',
+        '/usr/bin/ls',
+        '/usr/bin/cat',
+        '/usr/bin/open',
+        '/bin/bash',
+        '/'
+      ];
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      for (const path of targets) {
+        if (token !== bootToken) return;
+        box.append(createEl('div', 'muted', `removed '${path}'`));
+        screenEl.scrollTop = screenEl.scrollHeight;
+        if (!prefersReduced) await wait(75);
+      }
+
+      if (!prefersReduced) await wait(450);
+      if (token !== bootToken) return;
+
+      systemNuked = true;
+      outputEl.textContent = '';
+      formEl.hidden = false;
+      inputEl.placeholder = '';
+      inputEl.focus();
+    }
+
     function runCommand(raw) {
       const trimmed = raw.trim();
       if (!trimmed) {
@@ -872,6 +923,17 @@
 
       history.unshift(trimmed);
       historyIdx = -1;
+
+      if (systemNuked) {
+        const first = trimmed.split(/\s+/)[0].toLowerCase();
+        if (first === 'reset') {
+          inputEl.placeholder = "type 'help'...";
+          bootSequence();
+          return;
+        }
+        appendEntry(trimmed, createEl('span', 'error', `bash: ${first}: No such file or directory`));
+        return;
+      }
 
       // Support piping cat/echo into base64 (e.g. cat .secret | base64 -d)
       if (trimmed.includes('|')) {
@@ -1043,6 +1105,91 @@
         return;
       }
 
+      if (cmd === 'history') {
+        const pre = createEl('div', 'env-list');
+        const chronological = [...history].reverse();
+        chronological.forEach((item, idx) => {
+          const row = createEl('div');
+          row.append(createEl('span', 'muted', `${String(idx + 1).padStart(3, ' ')}  `), item);
+          pre.append(row);
+        });
+        appendEntry(trimmed, pre);
+        return;
+      }
+
+      if (cmd === 'id') {
+        appendEntry(trimmed, createEl('span', 'muted', 'uid=1000(andrew) gid=1000(andrew) groups=1000(andrew)'));
+        return;
+      }
+
+      if (cmd === 'hostname') {
+        appendEntry(trimmed, createEl('span', 'muted', 'andrewnapierkowski.com'));
+        return;
+      }
+
+      if (cmd === 'uptime') {
+        const totalSec = Math.floor((Date.now() - PAGE_START) / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const hrs = Math.floor(mins / 60);
+        let dur = `${totalSec} sec`;
+        if (hrs > 0) dur = `${hrs}:${String(mins % 60).padStart(2, '0')}`;
+        else if (mins > 0) dur = `${mins} min`;
+        appendEntry(trimmed, createEl('span', 'muted', `up ${dur},  1 user`));
+        return;
+      }
+
+      if (cmd === 'uname') {
+        const all = args.includes('-a') || args.includes('--all');
+        appendEntry(trimmed, createEl('span', 'muted', all ? 'Linux andrewnapierkowski.com 6.12.0 x86_64 GNU/Linux' : 'Linux'));
+        return;
+      }
+
+      if (cmd === 'which') {
+        if (!arg0) {
+          appendEntry(trimmed, null);
+          return;
+        }
+        if (COMMAND_NAMES.includes(arg0) || arg0 === 'll' || arg0 === 'printenv') {
+          appendEntry(trimmed, createEl('span', 'muted', `/usr/bin/${arg0}`));
+        } else {
+          appendEntry(trimmed, createEl('span', 'error', `${args[0]} not found`));
+        }
+        return;
+      }
+
+      if (cmd === 'rm') {
+        const hasRecursive = args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive');
+        const targetsRoot = args.some((a) => a === '/' || a === '/*');
+        if (hasRecursive && targetsRoot) {
+          if (args.includes('--no-preserve-root')) {
+            nukeSystem(trimmed);
+          } else {
+            const box = createEl('div', 'env-list');
+            box.append(
+              createEl('div', 'error', "rm: it is dangerous to operate recursively on '/'"),
+              createEl('div', 'muted', 'rm: use --no-preserve-root to override this failsafe')
+            );
+            appendEntry(trimmed, box);
+          }
+          return;
+        }
+        const target = args.find((a) => !a.startsWith('-')) || 'file';
+        appendEntry(trimmed, createEl('span', 'error', `rm: cannot remove '${target}': Read-only file system`));
+        return;
+      }
+
+      if (cmd === 'touch' || cmd === 'mkdir' || cmd === 'mv' || cmd === 'cp') {
+        const target = args.find((a) => !a.startsWith('-')) || 'file';
+        const verbs = {
+          touch: `cannot touch '${target}'`,
+          mkdir: `cannot create directory '${target}'`,
+          mv: `cannot move '${target}'`,
+          cp: `cannot create regular file '${target}'`
+        };
+        appendEntry(trimmed, createEl('span', 'error', `${cmd}: ${verbs[cmd]}: Read-only file system`));
+        return;
+      }
+
       if (cmd === 'exit') {
         appendEntry(trimmed, createEl('span', 'muted', 'Connection to andrewnapierkowski.com closed. (jk)'));
         return;
@@ -1124,11 +1271,12 @@
 
     // Click anywhere on the terminal to skip boot animation or focus input (without breaking selection)
     screenEl.addEventListener('click', (event) => {
-      if (formEl.hidden) {
+      if (isBooting) {
         renderInitialInstant();
         inputEl.focus();
         return;
       }
+      if (formEl.hidden) return;
       if (event.target.closest('a, button, input')) return;
       if (window.getSelection && window.getSelection().toString()) return;
       inputEl.focus();
