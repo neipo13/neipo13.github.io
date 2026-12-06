@@ -1040,15 +1040,15 @@
       }
 
       if (cmd === 'copy') {
-        const target = LINKS[arg0];
-        if (!target) {
+        const val = readRawTarget(arg0);
+        if (val === null) {
           appendEntry(trimmed, createEl('span', 'error', `Usage: copy <${Object.keys(LINKS).join('|')}>`));
           return;
         }
-        const val = target.copyValue;
+        const label = LINKS[arg0] ? val : arg0;
         copyToClipboard(val).then((ok) => {
           if (ok) {
-            appendEntry(trimmed, createEl('span', 'accent', `Copied ${val} to clipboard.`));
+            appendEntry(trimmed, createEl('span', 'accent', `Copied ${label} to clipboard.`));
           } else {
             appendEntry(trimmed, createEl('span', 'muted', `${val} (clipboard unavailable in this frame)`));
           }
