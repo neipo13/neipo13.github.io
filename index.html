@@ -197,6 +197,10 @@
       color: var(--error);
     }
 
+    .wrap-any {
+      overflow-wrap: anywhere;
+    }
+
     .stealth-link {
       color: inherit;
       text-decoration: none;
@@ -353,78 +357,6 @@
       max-width: 62ch;
     }
 
-    /* Neofetch layout */
-    .neofetch {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px 24px;
-      align-items: flex-start;
-    }
-
-    .neo-art {
-      margin: 0;
-      font-family: inherit;
-      font-size: 12px;
-      line-height: 1.3;
-      color: var(--link);
-      user-select: none;
-      flex-shrink: 0;
-    }
-
-    .neo-art .art-screen {
-      color: var(--prompt);
-    }
-
-    .neo-art .art-stand {
-      color: var(--muted);
-    }
-
-    .neo-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      font-size: 13px;
-      min-width: 0;
-    }
-
-    .neo-header {
-      font-weight: 600;
-      color: var(--prompt);
-    }
-
-    .neo-header .neo-host {
-      color: var(--link);
-    }
-
-    .neo-divider {
-      color: var(--border);
-      margin-bottom: 4px;
-    }
-
-    .neo-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .neo-key {
-      color: var(--accent);
-      font-weight: 600;
-      min-width: 92px;
-    }
-
-    .neo-swatches {
-      display: flex;
-      gap: 4px;
-      margin-top: 10px;
-    }
-
-    .neo-swatch {
-      width: 22px;
-      height: 12px;
-      border-radius: 2px;
-    }
-
     .sr-only {
       position: absolute;
       width: 1px;
@@ -465,7 +397,7 @@
 
       <form id="prompt-form" class="prompt-form" autocomplete="off" hidden>
         <label id="cmd-label" for="cmd-input" class="sr-only">Terminal command</label>
-        <span id="prompt-prefix" class="prompt" aria-hidden="true">andrew <span class="prompt-dir">~</span> <span class="prompt-sep">❯</span></span>
+        <span id="prompt-prefix" class="prompt" aria-hidden="true">andrew<span class="prompt-sep">:</span><span class="prompt-dir">~</span><span class="prompt-sep">$</span></span>
         <input
           id="cmd-input"
           class="prompt-input"
@@ -481,8 +413,6 @@
   </main>
 
   <script>
-    const PAGE_START = Date.now();
-
     const LINKS = {
       blog: {
         label: 'blog',
@@ -530,8 +460,11 @@
     const ENV_VARS = {
       USER: 'andrew',
       HOME: '/home/andrew',
+      SHELL: '/bin/bash',
       WORK: 'VP Data Engineering @ SportsDataIO',
+      STACK: '.net, c#, c++',
       ENGINE: 'downhill',
+      LOCATION: 'philadelphia area',
       BLOG: 'https://neipo.dev',
       GITHUB: 'https://github.com/neipo13',
       LINKEDIN: 'https://linkedin.com/in/anapierkowski',
@@ -541,7 +474,7 @@
 
     const COMMAND_NAMES = [
       'help', 'whoami', 'ls', 'links', 'bio', 'cat', 'open', 'xdg-open',
-      'copy', 'neofetch', 'env', 'echo', 'cd', 'sudo', 'clear', 'reset', 'pwd', 'date', 'exit'
+      'copy', 'base64', 'env', 'echo', 'cd', 'sudo', 'clear', 'reset', 'pwd', 'date', 'exit'
     ];
 
     const screenEl = document.getElementById('screen');
@@ -565,7 +498,7 @@
 
     function createPromptEl() {
       const prompt = createEl('span', 'prompt');
-      prompt.append('andrew ', createEl('span', 'prompt-dir', '~'), ' ', createEl('span', 'prompt-sep', '❯'));
+      prompt.append('andrew', createEl('span', 'prompt-sep', ':'), createEl('span', 'prompt-dir', '~'), createEl('span', 'prompt-sep', '$'));
       return prompt;
     }
 
@@ -580,7 +513,7 @@
       } else {
         promptPrefixEl.className = 'prompt';
         promptPrefixEl.textContent = '';
-        promptPrefixEl.append('andrew ', createEl('span', 'prompt-dir', '~'), ' ', createEl('span', 'prompt-sep', '❯'));
+        promptPrefixEl.append('andrew', createEl('span', 'prompt-sep', ':'), createEl('span', 'prompt-dir', '~'), createEl('span', 'prompt-sep', '$'));
         cmdLabelEl.textContent = 'Terminal command';
         inputEl.type = 'text';
         inputEl.placeholder = "type 'help'...";
@@ -611,15 +544,6 @@
       outputEl.append(entry);
       screenEl.scrollTop = screenEl.scrollHeight;
       return entry;
-    }
-
-    function formatUptime() {
-      const totalSec = Math.floor((Date.now() - PAGE_START) / 1000);
-      const hrs = Math.floor(totalSec / 3600);
-      const mins = Math.floor((totalSec % 3600) / 60);
-      const secs = totalSec % 60;
-      if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
-      return `${mins}m ${secs}s`;
     }
 
     function renderWhoami() {
@@ -734,69 +658,14 @@
       return wrap;
     }
 
-    function renderNeofetch() {
-      const wrap = createEl('div', 'neofetch');
-
-      const art = createEl('pre', 'neo-art');
-      art.setAttribute('aria-hidden', 'true');
-      art.innerHTML = [
-        ' .------------------.',
-        ' | <span class="art-screen">.--------------.</span> |',
-        ' | <span class="art-screen">|  &gt;_          |</span> |',
-        ' | <span class="art-screen">|  neipo.dev   |</span> |',
-        ' | <span class="art-screen">|  downhill    |</span> |',
-        ' | <span class="art-screen">|              |</span> |',
-        ' | <span class="art-screen">\'--------------\'</span> |',
-        ' \'------------------\'',
-        '<span class="art-stand">        _|__|_</span>',
-        '<span class="art-stand">     ___/____\\___</span>'
-      ].join('\n');
-
-      const info = createEl('div', 'neo-info');
-      const header = createEl('div', 'neo-header');
-      header.append('andrew', createEl('span', 'muted', '@'), createEl('span', 'neo-host', 'andrewnapierkowski.com'));
-      info.append(header, createEl('div', 'neo-divider', '-----------------------------'));
-
-      const rows = [
-        ['name', 'Andrew Napierkowski'],
-        ['work', 'VP Data Engineering @ SportsDataIO'],
-        ['nights', 'gamedev (neipo.dev)'],
-        ['stack', '.net, c#, c++'],
-        ['engine', 'downhill (custom)'],
-        ['location', 'philadelphia area'],
-        ['resolution', `${window.screen.width}x${window.screen.height}`],
-        ['uptime', formatUptime()]
-      ];
-
-      rows.forEach(([key, val]) => {
-        const row = createEl('div', 'neo-row');
-        row.append(createEl('span', 'neo-key', `${key}:`), createEl('span', '', val));
-        info.append(row);
-      });
-
-      const swatches = createEl('div', 'neo-swatches');
-      swatches.setAttribute('aria-hidden', 'true');
-      ['#263042', '#f85149', '#3fb950', '#d29922', '#58a6ff', '#d2a8ff', '#39c5cf', '#e6edf3'].forEach((hex) => {
-        const s = createEl('span', 'neo-swatch');
-        s.style.backgroundColor = hex;
-        swatches.append(s);
-      });
-      info.append(swatches);
-
-      wrap.append(art, info);
-      return wrap;
-    }
-
     function renderHelp() {
       const table = createEl('div', 'help-table');
       const rows = [
         ['whoami', 'name & role'],
         ['ls', 'list files & links (-l for details, -a for hidden)'],
-        ['neofetch', 'profile & system card'],
         ['cat <item>', 'read bio.txt or print a link URL'],
         ['open <link>', `open a link (${Object.keys(LINKS).join(', ')})`],
         ['copy <link>', 'copy any link URL or email to clipboard'],
-        ['env / echo', 'show env vars or echo text (supports $VAR)'],
         ['clear / reset', 'clear or replay startup']
       ];
       rows.forEach(([cmd, desc]) => {
@@ -822,7 +691,7 @@
       const wrap = createEl('div');
       wrap.append(createEl('span', 'muted', "Click any item above, type 'help', or try:"));
       const chips = createEl('div', 'chips');
-      ['help', 'neofetch', 'ls -l', 'cat bio.txt'].forEach((cmd) => {
+      ['help', 'ls -l', 'cat bio.txt', 'env'].forEach((cmd) => {
         const btn = createEl('button', 'cmd-chip', cmd);
         btn.type = 'button';
         btn.addEventListener('click', () => {
@@ -950,6 +819,50 @@
       }
     }
 
+    function readRawTarget(name) {
+      if (name === '.secret') {
+        return 'ZG0gbWUgdGhlIHBhc3NwaHJhc2UgImNvcnJlY3QgaG9yc2UgYmF0dGVyeSBzdGFwbGUiIGFuZCBnZXQgdGhlIGVsaXRlIGhhY2tlciByb2xlIG9uIHRoZSBkaXNjb3JkLiB0ZWxsIG5vIG9uZSB5b3UgZm91bmQgdGhpcw==';
+      }
+      if (name === 'bio.txt' || name === 'bio') {
+        return BIO.join('\n\n');
+      }
+      if (LINKS[name]) {
+        return LINKS[name].copyValue;
+      }
+      return null;
+    }
+
+    function runBase64(trimmed, args, pipedText) {
+      const decode = args.some((a) => a === '-d' || a === '-D' || a === '--decode');
+      const nonFlags = args.filter((a) => !a.startsWith('-'));
+      let source = pipedText;
+
+      if (source === null) {
+        if (!nonFlags.length) {
+          appendEntry(trimmed, createEl('span', 'error', 'Usage: base64 [-d] <file|string>'));
+          return;
+        }
+        const first = nonFlags[0].toLowerCase();
+        const fileText = nonFlags.length === 1 ? readRawTarget(first) : null;
+        source = fileText !== null ? fileText : nonFlags.join(' ').replace(/^['"]|['"]$/g, '');
+      }
+
+      if (decode) {
+        try {
+          const decoded = atob(source.trim());
+          appendEntry(trimmed, createEl('span', 'wrap-any', decoded));
+        } catch {
+          appendEntry(trimmed, createEl('span', 'error', 'base64: invalid input'));
+        }
+      } else {
+        try {
+          appendEntry(trimmed, createEl('span', 'wrap-any', btoa(source)));
+        } catch {
+          appendEntry(trimmed, createEl('span', 'error', 'base64: invalid input'));
+        }
+      }
+    }
+
     function runCommand(raw) {
       const trimmed = raw.trim();
       if (!trimmed) {
@@ -959,6 +872,33 @@
 
       history.unshift(trimmed);
       historyIdx = -1;
+
+      // Support piping cat/echo into base64 (e.g. cat .secret | base64 -d)
+      if (trimmed.includes('|')) {
+        const pipeParts = trimmed.split('|').map((s) => s.trim());
+        if (pipeParts.length === 2 && pipeParts[1].toLowerCase().startsWith('base64')) {
+          const leftTokens = pipeParts[0].split(/\s+/);
+          const leftCmd = leftTokens[0].toLowerCase();
+          const leftArgs = leftTokens.slice(1);
+          const rightArgs = pipeParts[1].split(/\s+/).slice(1);
+          let piped = null;
+
+          if (leftCmd === 'cat' && leftArgs[0]) {
+            piped = readRawTarget(leftArgs[0].toLowerCase());
+            if (piped === null) {
+              appendEntry(trimmed, createEl('span', 'error', `cat: ${leftArgs[0]}: No such file`));
+              return;
+            }
+          } else if (leftCmd === 'echo') {
+            piped = expandEnvVars(leftArgs.join(' ')).replace(/^['"]|['"]$/g, '');
+          }
+
+          if (piped !== null) {
+            runBase64(trimmed, rightArgs, piped);
+            return;
+          }
+        }
+      }
 
       const parts = trimmed.split(/\s+/);
       const cmd = parts[0].toLowerCase();
@@ -994,11 +934,6 @@
         return;
       }
 
-      if (cmd === 'neofetch') {
-        appendEntry(trimmed, renderNeofetch());
-        return;
-      }
-
       if (cmd === 'ls') {
         const flags = args.filter((a) => a.startsWith('-')).join('');
         const long = flags.includes('l');
@@ -1019,7 +954,7 @@
 
       if (cmd === 'cat') {
         if (arg0 === '.secret') {
-          appendEntry(trimmed, createEl('span', 'accent', 'You found the dotfile. Go make something cool.'));
+          appendEntry(trimmed, createEl('span', 'wrap-any', readRawTarget('.secret')));
           return;
         }
         const link = LINKS[arg0];
@@ -1056,6 +991,11 @@
             appendEntry(trimmed, createEl('span', 'muted', `${val} (clipboard unavailable in this frame)`));
           }
         });
+        return;
+      }
+
+      if (cmd === 'base64') {
+        runBase64(trimmed, args, null);
         return;
       }
 
@@ -1104,7 +1044,7 @@
       }
 
       if (cmd === 'exit') {
-        appendEntry(trimmed, createEl('span', 'muted', 'There is no escape. (Just close the tab.)'));
+        appendEntry(trimmed, createEl('span', 'muted', 'Connection to andrewnapierkowski.com closed. (jk)'));
         return;
       }
 
